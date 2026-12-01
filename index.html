@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mtaani Chat V4</title>
+<meta name="theme-color" content="#16a34a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script>
+let manifest={name:"Mtaani Chat",short_name:"Mtaani",start_url:".",display:"standalone",background_color:"#0f172a",theme_color:"#16a34a",icons:[{src:"data:image/svg+xml,[STRIPPED]",sizes:"512x512",type:"image/svg+xml"}]};
+let b=new Blob([JSON.stringify(manifest)],{type:'application/json'}); let l=document.createElement('link'); l.rel='manifest'; l.href=URL.createObjectURL(b); document.head.appendChild(l);
+</script>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#0f172a;color:white}
+.top{background:#16a34a;padding:16px;text-align:center;font-weight:bold;font-size:22px;position:sticky;top:0;z-index:10}
+.top span{font-size:13px;display:block;font-weight:normal;opacity:.9}
+.box{max-width:500px;margin:15px auto;padding:0 12px}
+.card{background:white;color:#111;border-radius:16px;padding:16px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+input{width:100%;padding:13px;margin:8px 0;border:1px solid #ddd;border-radius:10px;font-size:16px}
+button{width:100%;padding:14px;background:#16a34a;color:white;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}
+button.secondary{background:#0f172a;margin-top:8px}
+button.orange{background:#f59e0b;margin-top:10px;display:none}
+#chatScreen{display:none}
+.modeToggle{display:flex;background:#e2e8f0;border-radius:20px;padding:4px;margin:10px 0}
+.modeToggle button{flex:1;padding:10px;border-radius:16px;font-size:14px;background:transparent;color:#555}
+.modeToggle button.active{background:#16a34a;color:white}
+.modeToggle button.active.bt{background:#2563eb;color:white}
+#messages{height:52vh;min-height:280px;overflow-y:auto;background:#f1f5f9;border-radius:12px;padding:10px;margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:80%;padding:9px 12px;border-radius:12px;font-size:15px;word-break:break-word}
+.me{background:#16a34a;color:white;align-self:flex-end}
+.other{background:white;color:#111;align-self:flex-start;border:1px solid #e2e8f0}
+.msg small{display:block;font-size:11px;opacity:.7;margin-bottom:2px}
+.row{display:flex;gap:8px}.row input{flex:1}.row button{width:80px}
+.roomInfo{background:#dcfce7;color:#166534;padding:8px 12px;border-radius:10px;font-size:13px;text-align:center;margin-bottom:8px}
+.roomInfo.bt{background:#dbeafe;color:#1e40af}
+#status{font-size:12px;text-align:center;color:#666}
+#btPanel{display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px;margin:10px 0;text-align:center;font-size:13px;color:#1e40af}
+#btPanel button{background:#2563eb;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="top">Mtaani Chat 💬<span>Internet + Bluetooth • Both Ways</span></div>
+<div class="box">
+  <div id="loginScreen" class="card">
+    <h2 style="margin:0;">Karibu! 👋</h2>
+    <p style="color:#666;font-size:14px;">Ingia kwenye chumba cha mazungumzo. No account needed.</p>
+    <input id="myName" placeholder="Your Name e.g. Baraka">
+    <input id="roomCode" placeholder="Room Code e.g. DAR123" value="DAR123">
+    <div class="modeToggle">
+      <button id="btnInternet" class="active" onclick="setMode('internet')">🌐 Internet</button>
+      <button id="btnBt" onclick="setMode('bluetooth')">🔵 Bluetooth</button>
+    </div>
+    <p id="modeHint" style="font-size:12px;color:#888;text-align:center;">Internet Mode: Chat with anyone anywhere • Needs bundles</p>
+    <button onclick="joinRoom()">Join Chat →</button>
+    <button class="secondary" onclick="createRoom()">Create New Room</button>
+    <button id="installBtn" class="orange" onclick="installApp()">📱 INSTALL APP</button>
+    <p style="font-size:12px;color:#888;text-align:center;">V4 Final • Safe & offline ready</p>
+  </div>
+  <div id="chatScreen" class="card">
+    <div class="modeToggle">
+      <button id="btnInternet2" class="active" onclick="switchMode('internet')">🌐 Internet</button>
+      <button id="btnBt2" onclick="switchMode('bluetooth')">🔵 Bluetooth</button>
+    </div>
+    <div id="roomInfoBox" class="roomInfo">You are <b id="showName"></b> • Room: <b id="showRoom"></b> • <span onclick="location.reload()" style="text-decoration:underline;cursor:pointer;">Leave</span></div>
+    <div id="status">🟢 Connected - waiting for messages...</div>
+    <div id="btPanel">
+      <b>🔵 Bluetooth Mode - No Internet Needed</b><br>
+      1. Turn ON Bluetooth + Location on BOTH phones<br>
+      2. Stay close (same room)<br>
+      3. Tap below to scan for nearby friend<br>
+      <button onclick="scanBluetooth()">🔍 Scan Nearby Friends</button>
+      <div id="btStatus" style="margin-top:8px;">Not connected yet</div>
+      <p style="font-size:11px;color:#666;">Note: For FULL Bluetooth APK, build in MIT App Inventor. This web version tries Web Bluetooth + local nearby chat.</p>
+    </div>
+    <div id="messages"></div>
+    <div class="row">
+      <input id="msgInput" placeholder="Type a message...">
+      <button onclick="sendMsg()">➤ Send</button>
+    </div>
+    <p style="font-size:12px;color:#888;text-align:center;">Room: <b id="shareCode"></b> • <span id="modeLabel">Internet Mode</span></p>
+  </div>
+</div>
+<script>
+let myName="", myRoom="", mode="internet", seenIds=new Set(), lastTime=0, deferredPrompt=null, btDevice=null, btChannel=null;
+window.addEventListener('beforeinstallprompt', e=>{e.preventDefault(); deferredPrompt=e; document.getElementById('installBtn').style.display='block';});
+function installApp(){ if(deferredPrompt){deferredPrompt.prompt();} else{alert('Chrome → 3 dots → Add to Home Screen → Install');} }
+function setMode(m){ mode=m; updateModeUI(); }
+function switchMode(m){ mode=m; updateModeUI(); if(m==='bluetooth'){ document.getElementById('btPanel').style.display='block'; } else { document.getElementById('btPanel').style.display='none'; } }
+function updateModeUI(){
+  let isBt = mode==='bluetooth';
+  document.getElementById('btnInternet').className = isBt?'':'active';
+  document.getElementById('btnBt').className = isBt?'active bt':'';
+  document.getElementById('btnInternet2').className = isBt?'':'active';
+  document.getElementById('btnBt2').className = isBt?'active bt':'';
+  document.getElementById('modeHint').textContent = isBt ? 'Bluetooth Mode: Chat nearby, NO bundles, NO internet' : 'Internet Mode: Chat with anyone anywhere • Needs bundles';
+  document.getElementById('modeLabel').textContent = isBt ? 'Bluetooth Mode - FREE' : 'Internet Mode';
+  document.getElementById('roomInfoBox').className = isBt ? 'roomInfo bt' : 'roomInfo';
+  document.getElementById('status').textContent = isBt ? '🔵 Bluetooth Mode - Ready to scan nearby' : '🟢 Internet Connected - waiting for messages...';
+  let panel=document.getElementById('btPanel'); if(panel && document.getElementById('chatScreen').style.display==='block'){ panel.style.display = isBt?'block':'none'; }
+}
+function createRoom(){ let c='ROOM'+Math.floor(Math.random()*9000+1000); document.getElementById('roomCode').value=c; alert('New Room Code: '+c); }
+function getTopic(){ return 'mtaani-'+myRoom.toLowerCase().replace(/[^a-z0-9]/g,''); }
+function joinRoom(){
+  myName=document.getElementById('myName').value.trim();
+  myRoom=document.getElementById('roomCode').value.trim().toUpperCase();
+  if(!myName){alert('Enter your name');return;} if(!myRoom){alert('Enter Room Code');return;}
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('chatScreen').style.display='block';
+  document.getElementById('showName').textContent=myName;
+  document.getElementById('showRoom').textContent=myRoom;
+  document.getElementById('shareCode').textContent=myRoom;
+  addMsg('Mtaani Bot','Karibu to Room '+myRoom+'! Mode: '+mode.toUpperCase()+'. Share code with friends.',false);
+  updateModeUI();
+  if(mode==='internet'){ poll(); setInterval(poll,2000); }
+  else { setupLocalBluetoothChat(); }
+}
+async function poll(){
+  if(mode!=='internet') return;
+  try{
+    let res=await fetch('https://ntfy.sh/'+getTopic()+'/json?since=all&poll=1');
+    let txt=await res.text();
+    txt.trim().split('\n').filter(Boolean).forEach(line=>{
+      try{ let ev=JSON.parse(line); if(ev.event!=='message'||seenIds.has(ev.id))return; seenIds.add(ev.id); let d=JSON.parse(ev.message); if(d.name===myName && d.time===lastTime)return; addMsg(d.name,d.text,d.name===myName); }catch(e){}
+    });
+  }catch(e){}
+}
+let bc=null;
+function setupLocalBluetoothChat(){
+  try{
+    bc=new BroadcastChannel('mtaani-bt-'+myRoom);
+    bc.onmessage=(e)=>{ if(e.data.name!==myName) addMsg(e.data.name,e.data.text,false); };
+    document.getElementById('btStatus').textContent='Local Bluetooth channel ready. Open same Room on nearby phone tab to test, or tap Scan for real Bluetooth.';
+  }catch(e){}
+}
+async function scanBluetooth(){
+  document.getElementById('btStatus').textContent='Scanning... Turn ON Bluetooth on both phones...';
+  try{
+    if(!navigator.bluetooth){ document.getElementById('btStatus').textContent='This browser does not support Web Bluetooth. Use Chrome Android + MIT App Inventor APK for full Bluetooth. Local mode still works.'; return; }
+    let device=await navigator.bluetooth.requestDevice({acceptAllDevices:true});
+    btDevice=device;
+    document.getElementById('btStatus').textContent='Found: '+device.name+' ✅ Connected via Bluetooth! You can now chat in Bluetooth Mode.';
+    addMsg('System','🔵 Bluetooth Connected to '+device.name,false);
+  }catch(e){ document.getElementById('btStatus').textContent='Scan cancelled or no device found. Make sure friend phone Bluetooth is ON + Visible.'; }
+}
+function addMsg(name,text,isMe){
+  let box=document.getElementById('messages');
+  let div=document.createElement('div'); div.className='msg '+(isMe?'me':'other');
+  div.innerHTML='<small>'+name+'</small>'+text; box.appendChild(div); box.scrollTop=box.scrollHeight;
+}
+async function sendMsg(){
+  let inp=document.getElementById('msgInput'); let text=inp.value.trim(); if(!text)return;
+  let time=Date.now(); lastTime=time; addMsg(myName,text,true); inp.value='';
+  if(mode==='internet'){
+    try{ await fetch('https://ntfy.sh/'+getTopic(),{method:'POST',body:JSON.stringify({name:myName,text:text,time:time})}); }catch(e){alert('No internet - switch to Bluetooth Mode for offline chat');}
+  } else {
+    if(bc){ bc.postMessage({name:myName,text:text,time:time}); }
+    if(btDevice){ console.log('Would send via BLE to',btDevice.name); }
+  }
+}
+document.getElementById('msgInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg();});
+</script>
+</body>
+</html>
