@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fast-Chat V8</title>
+<meta name="theme-color" content="#075E54">
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#ece5dd}
+.top{background:#075E54;color:white;padding:12px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
+.top img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #fff}
+.box{max-width:540px;margin:0 auto}.card{background:#fff;padding:16px;margin:12px;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:10px;font-size:15px}
+button{width:100%;padding:13px;background:#25D366;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer}
+button.dark{background:#075E54;margin-top:8px}button.orange{background:#f59e0b;margin-top:8px}button.blue{background:#2563eb;margin-top:8px}
+.tabs{display:flex;background:#fff;padding:6px;gap:6px;position:sticky;top:66px;z-index:9}
+.tabs button{padding:10px;font-size:13px;background:#f0f2f5;color:#333}.tabs button.active{background:#075E54;color:#fff}
+#messages{height:50vh;min-height:300px;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:82%;padding:8px 10px;border-radius:10px;font-size:15px;word-break:break-word;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.me{background:#dcf8c6;align-self:flex-end}.other{align-self:flex-start}
+.msg small{font-size:11px;color:#075E54;font-weight:bold;display:block}.msg span.time{font-size:10px;color:#888;float:right;margin-top:4px;margin-left:6px}
+.msg img{max-width:100%;border-radius:8px;margin-top:5px}.inputBar{display:flex;gap:6px;padding:8px;background:#fff;align-items:center}
+.inputBar input{flex:1;margin:0;border-radius:25px;background:#f0f2f5;border:none}.iconBtn{width:42px!important;height:42px;padding:0!important;border-radius:50%!important;font-size:19px;flex-shrink:0}
+.ad{background:#fef3c7;border:1px dashed #f59e0b;padding:10px;border-radius:10px;text-align:center;font-size:13px;margin:10px}
+.product{background:#fff;border-radius:12px;padding:10px;margin:10px 0;display:flex;gap:10px;box-shadow:0 1px 5px rgba(0,0,0,.1)}
+.product img{width:80px;height:80px;object-fit:cover;border-radius:10px}.product b{font-size:15px}.product small{color:#666}
+audio{width:100%}
+</style>
+</head>
+<body>
+<div class="box">
+<div id="loginScreen" class="card">
+<h2 style="margin:0;color:#075E54;">Fast-Chat V8 💬🔥</h2><p style="color:#666;font-size:13px;">Chat + Market + Money • All in One</p>
+<div style="display:flex;gap:10px;align-items:center;"><img id="previewPic" src="https://ui-avatars.com/api/?name=U&background=075E54&color=fff&size=128" style="width:65px;height:65px;border-radius:50%;object-fit:cover;"><button onclick="document.getElementById('picInput').click()" style="width:auto;padding:10px;">📷 Profile Pic</button><input type="file" id="picInput" accept="image/*" hidden onchange="loadPic(event)"></div>
+<input id="myName" placeholder="Your Name">
+<input id="roomCode" placeholder="Room Code" value="DAR123">
+<input id="myPhone" placeholder="Your M-Pesa / WhatsApp Number e.g. 076XXXXXXX">
+<button onclick="joinRoom()">Join Fast-Chat →</button>
+<button class="dark" onclick="createRoom()">Create New Room</button>
+<button class="orange" onclick="alert('VIP Room: Pay 2000 TZS via M-Pesa to owner to join VIP. Ask owner for number.')">⭐ Join VIP Room (2000/=)</button>
+<p style="font-size:11px;text-align:center;color:#888;">V8 by Lun-Creator • Fast-Chat + Fast-Market</p>
+</div>
+
+<div id="appScreen" style="display:none;">
+<div class="top"><img id="topPic" src=""><div style="flex:1;"><b id="showRoom">Room</b><br><small id="showName2" style="font-size:11px;opacity:.9;">🟢 Online</small></div><div onclick="location.reload()" style="font-size:22px;cursor:pointer;">✕</div></div>
+
+<div class="tabs"><button id="tabChat" class="active" onclick="showTab('chat')">💬 Chat</button><button id="tabMarket" onclick="showTab('market')">🛒 Market</button><button id="tabMoney" onclick="showTab('money')">💰 Earn</button></div>
+
+<div id="tabChatDiv">
+<div class="ad">📢 AD SPACE - Your Shop Here! 10k/week • WhatsApp Owner: <b id="adPhone">076XXXXXXX</b></div>
+<div style="display:flex;gap:6px;padding:0 10px;"><select id="chatMode" onchange="changeMode()"><option value="group">👥 Group Chat</option><option value="private">🔒 Private 1-to-1</option></select><input id="privateName" placeholder="Private: Enter friend name" style="display:none;"></div>
+<div id="messages"></div>
+<div class="inputBar">
+<button class="iconBtn" style="background:#f0f2f5;color:#333;" onclick="document.getElementById('photoInput').click()">📷</button><input type="file" id="photoInput" accept="image/*" hidden onchange="sendPhoto(event)">
+<input id="msgInput" placeholder="Message...">
+<button class="iconBtn" onclick="toggleEmoji()">😊</button>
+<button class="iconBtn" style="background:#00a884;color:#fff;" id="micBtn" onclick="toggleVoice()">🎤</button>
+<button class="iconBtn" style="background:#00a884;color:#fff;" onclick="sendMsg()">➤</button>
+</div>
+<div id="emojiBar" style="display:none;background:#fff;padding:8px;text-align:center;font-size:24px;"><span onclick="addEmoji('😂')">😂</span> <span onclick="addEmoji('❤️')">❤️</span> <span onclick="addEmoji('🔥')">🔥</span> <span onclick="addEmoji('🙏')">🙏</span> <span onclick="addEmoji('😎')">😎</span> <span onclick="addEmoji('💯')">💯</span> <span onclick="addEmoji('😭')">😭</span> <span onclick="addEmoji('👏')">👏</span></div>
+</div>
+
+<div id="tabMarketDiv" style="display:none;padding:10px;">
+<div class="card" style="margin:0;"><h3 style="margin:0;">🛒 Sell Something</h3><input id="pName" placeholder="What are you selling? e.g. Shoes"><input id="pPrice" placeholder="Price e.g. 15000"><input id="pPhone" placeholder="Your WhatsApp Number"><button onclick="postProduct()">Post For Free →</button></div>
+<div id="productList"></div>
+</div>
+
+<div id="tabMoneyDiv" style="display:none;padding:10px;">
+<div class="card" style="margin:0;"><h3 style="margin:0;">💰 How To Earn With Fast-Chat</h3><p style="font-size:14px;color:#444;line-height:1.6;">1. <b>Sell in Market:</b> Post your products above.<br>2. <b>Ad Space:</b> Charge shops 10k/week to show their ad on top.<br>3. <b>VIP Room:</b> Charge 2k to join VIP chat.<br>4. <b>Build for Others:</b> Build same app for a shop for 50k.<br><br>Your M-Pesa: <b id="showPhone"></b><br>Share link: <b>lun-creator.github.io/Fast-chat/</b></p><button onclick="shareApp()">📤 Share App & Get Users</button><button class="blue" onclick="alert('Copy link and send to shops: I can put your shop ad inside my app for 10k/week')">📢 Sell Ad Space</button></div>
+</div>
+</div>
+</div>
+
+<script>
+let myName="",myRoom="",myPic="",myPhone="",seenIds=new Set(),lastTime=0,mediaRecorder=null,audioChunks=[],isRecording=false,products=[];
+function loadPic(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{myPic=r.result;document.getElementById('previewPic').src=myPic;document.getElementById('topPic').src=myPic;};r.readAsDataURL(f);}
+function createRoom(){let c='ROOM'+Math.floor(Math.random()*9000+1000);document.getElementById('roomCode').value=c;alert('New Room: '+c);}
+function getTopic(){let mode=document.getElementById('chatMode').value;let base='fastchat-v8-'+myRoom.toLowerCase().replace(/[^a-z0-9]/g,'');if(mode==='private'){let p=document.getElementById('privateName').value.trim().toLowerCase()||'friend';let names=[myName.toLowerCase(),p].sort().join('-');return base+'-pv-'+names.replace(/[^a-z0-9-]/g,'');}return base;}
+function showTab(t){document.getElementById('tabChatDiv').style.display=t==='chat'?'block':'none';document.getElementById('tabMarketDiv').style.display=t==='market'?'block':'none';document.getElementById('tabMoneyDiv').style.display=t==='money'?'block':'none';document.getElementById('tabChat').className=t==='chat'?'active':'';document.getElementById('tabMarket').className=t==='market'?'active':'';document.getElementById('tabMoney').className=t==='money'?'active':'';}
+function changeMode(){let m=document.getElementById('chatMode').value;document.getElementById('privateName').style.display=m==='private'?'block':'none';document.getElementById('messages').innerHTML='';seenIds.clear();if(m==='private')addMsg('System','🔒 Private Mode: Enter friend name above. Both must enter same names to connect.',false,'');}
+function joinRoom(){myName=document.getElementById('myName').value.trim();myRoom=document.getElementById('roomCode').value.trim().toUpperCase();myPhone=document.getElementById('myPhone').value.trim();if(!myName){alert('Enter name');return;}if(!myRoom){alert('Enter room');return;}if(!myPic)myPic='https://ui-avatars.com/api/?name='+encodeURIComponent(myName)+'&background=075E54&color=fff';document.getElementById('loginScreen').style.display='none';document.getElementById('appScreen').style.display='block';document.getElementById('showRoom').textContent=myRoom+' • '+myName;document.getElementById('showName2').textContent='🟢 Online • '+myPhone;document.getElementById('topPic').src=myPic;document.getElementById('showPhone').textContent=myPhone||'Add your number';document.getElementById('adPhone').textContent=myPhone||'076XXXXXXX';addMsg('Fast-Chat','Karibu '+myName+'! V8 Ready 🎉 Chat + Market + Earn tabs on top.',false,'');poll();setInterval(poll,2500);loadProducts();}
+function timeNow(){return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}
+async function poll(){try{let res=await fetch('https://ntfy.sh/'+getTopic()+'/json?since=all&poll=1');let txt=await res.text();txt.trim().split('\n').filter(Boolean).forEach(line=>{try{let ev=JSON.parse(line);if(ev.event!=='message'||seenIds.has(ev.id))return;seenIds.add(ev.id);let d=JSON.parse(ev.message);if(d.name===myName&&d.time===lastTime)return;if(d.type==='product'){addProduct(d.product);return;}addMsg(d.name,d.text,false,d.pic,d.photo,d.audio);}catch(e){}});}catch(e){}}
+function addMsg(name,text,isMe,pic,photo,audio){let box=document.getElementById('messages');let div=document.createElement('div');div.className='msg '+(isMe?'me':'other');let html='<small>'+name+'</small>';if(photo)html+='<img src="'+photo+'">';if(audio)html+='<audio controls src="'+audio+'"></audio>';if(text)html+='<div>'+text+'</div>';html+='<span class="time">'+timeNow()+' ✓✓</span>';div.innerHTML=html;box.appendChild(div);box.scrollTop=box.scrollHeight;}
+async function sendMsg(){let inp=document.getElementById('msgInput');let text=inp.value.trim();if(!text)return;let time=Date.now();lastTime=time;addMsg(myName,text,true,myPic);inp.value='';try{await fetch('https://ntfy.sh/'+getTopic(),{method:'POST',body:JSON.stringify({name:myName,text:text,time:time,pic:myPic})});}catch(e){alert('No internet');}}
+function addEmoji(e){document.getElementById('msgInput').value+=e;}function toggleEmoji(){let b=document.getElementById('emojiBar');b.style.display=b.style.display==='none'?'block':'none';}
+function sendPhoto(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=async()=>{let time=Date.now();lastTime=time;addMsg(myName,'',true,myPic,r.result,null);try{await fetch('https://ntfy.sh/'+getTopic(),{method:'POST',body:JSON.stringify({name:myName,text:'📷 Photo',time:time,pic:myPic,photo:r.result})});}catch(err){}};r.readAsDataURL(f);}
+async function toggleVoice(){if(!isRecording){try{let stream=await navigator.mediaDevices.getUserMedia({audio:true});mediaRecorder=new MediaRecorder(stream);audioChunks=[];mediaRecorder.ondataavailable=e=>audioChunks.push(e.data);mediaRecorder.onstop=async()=>{let blob=new Blob(audioChunks,{type:'audio/webm'});let r=new FileReader();r.onload=async()=>{let time=Date.now();lastTime=time;addMsg(myName,'🎤 Voice',true,myPic,null,r.result);await fetch('https://ntfy.sh/'+getTopic(),{method:'POST',body:JSON.stringify({name:myName,text:'🎤 Voice',time:time,pic:myPic,audio:r.result})});};r.readAsDataURL(blob);};mediaRecorder.start();isRecording=true;document.getElementById('micBtn').textContent='⏹️';alert('Recording... Tap again to stop');}catch(e){alert('Allow mic');}}else{mediaRecorder.stop();isRecording=false;document.getElementById('micBtn').textContent='🎤';}}
+function postProduct(){let n=document.getElementById('pName').value.trim();let pr=document.getElementById('pPrice').value.trim();let ph=document.getElementById('pPhone').value.trim()||myPhone;if(!n||!pr){alert('Enter product + price');return;}let prod={name:n,price:pr,phone:ph,seller:myName,time:Date.now()};addProduct(prod);fetch('https://ntfy.sh/'+getTopic(),{method:'POST',body:JSON.stringify({name:myName,type:'product',product:prod,time:Date.now()})});document.getElementById('pName').value='';document.getElementById('pPrice').value='';alert('Posted! Friends in same Room will see it.');}
+function addProduct(p){let list=document.getElementById('productList');let div=document.createElement('div');div.className='product';div.innerHTML='<img src="https://ui-avatars.com/api/?name='+encodeURIComponent(p.name)+'&background=f59e0b&color=fff"><div style="flex:1;"><b>'+p.name+'</b><br><small>Seller: '+p.seller+' • '+p.price+' TZS</small><br><button onclick="window.open(\'https://wa.me/255'+p.phone.replace(/^0/,'')+'?text=I want '+encodeURIComponent(p.name)+'\')" style="padding:8px;margin-top:6px;background:#25D366;">💬 Buy on WhatsApp</button></div>';list.prepend(div);}
+function loadProducts(){let saved=localStorage.getItem('fast-market-'+myRoom);if(saved){try{JSON.parse(saved).forEach(p=>addProduct(p));}catch(e){}}}
+function shareApp(){let txt='Check my app Fast-Chat V8! Chat + Market + Earn 🔥 https://lun-creator.github.io/Fast-chat/';if(navigator.share){navigator.share({text:txt});}else{navigator.clipboard.writeText(txt);alert('Link copied! Paste on WhatsApp Status');}}
+document.getElementById('msgInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg();});
+</script>
+</body>
+</html>
